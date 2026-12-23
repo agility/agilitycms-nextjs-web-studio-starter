@@ -29,6 +29,13 @@ Agility will NOT cache anything in preview mode :)
 - If you are hosting your site on an environment that supports Next.js on-demand revalidation, then you should be using the `AGILITY_FETCH_CACHE_DURATION` value and actively caching items returned from the SDK.
 - the revalidation endpoint example is located at `app/api/revalidate/route.ts` and will revalidate the items based on the tags that are used to cache those object.
 - The `lib/cms-content` has examples of how to retrieve content while specifying the cache tags for it.
+- Turn on secure delivery for the webhook in Agility CMS (Settings > Webhooks) and set its secret (`whsec_...`) in `AGILITY_WEBHOOK_SECRET`. The endpoint then accepts only requests with a valid signature. Without that variable it accepts any request, so anyone who knows the URL can make the site refetch content.
+
+### Preview and Web Studio
+
+- Preview mode is entered from Agility CMS through `app/api/preview/route.ts`, which checks the preview key. It needs `AGILITY_SECURITY_KEY`: without it, preview requests are refused. The preview bar can leave preview mode but not enter it.
+- The [Web Studio SDK](https://www.npmjs.com/package/@agility/web-studio-sdk) lets editors edit the page in place inside Agility CMS. `app/layout.tsx` loads it only in preview mode and local development, never on the live site. It works with the `data-agility-guid` attribute on `<body>` and the `data-agility-*` attributes on components.
+- `next.config.js` sends `Content-Security-Policy: frame-ancestors 'self' https://app.agilitycms.com`, so only the site itself and Agility CMS can show it in a frame. To let another site frame yours, add its origin to `frameAncestors` in `next.config.js`.
 
 ## Changes
 
