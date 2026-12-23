@@ -1,6 +1,7 @@
 import { validatePreview, getDynamicPageURL } from "@agility/nextjs/node";
 import { draftMode } from 'next/headers'
 import { NextRequest, NextResponse } from "next/server";
+import { sameOriginPath } from "lib/preview/sameOriginPath";
 
 
 /**
@@ -21,6 +22,14 @@ export async function GET(request: NextRequest, res: NextResponse) {
 	const slug = request.nextUrl.pathname
 
 	const ContentID = searchParams.get('ContentID')
+
+	//without a security key the expected preview key is built from an empty value, so refuse preview
+	if (!process.env.AGILITY_SECURITY_KEY) {
+		console.error("Preview is turned off: AGILITY_SECURITY_KEY is not set.")
+		return new Response("Preview is not configured on this site.", {
+			status: 401
+		});
+	}
 
 	//validate our preview key, also validate the requested page to preview exists
 	const validationResp = await validatePreview({
@@ -48,14 +57,9 @@ export async function GET(request: NextRequest, res: NextResponse) {
 	//enable draft/preview mode
 	draftMode().enable()
 
-	// Redirect to the slug
+	// Redirect to the slug, always on this site
 	//Add an extra querystring to the location header - since Netlify will keep the QS for the incoming request by default
-	let url = `${previewUrl}`
-	if (url.includes("?")) {
-		url = `${url}&preview=1`
-	} else {
-		url = `${url}?preview=1`
-	}
+	const url = sameOriginPath(previewUrl, "1")
 
 	return new Response(`Initializing preview mode`, {
 		status: 307,

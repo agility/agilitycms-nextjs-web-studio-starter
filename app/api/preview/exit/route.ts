@@ -1,6 +1,7 @@
 import { getDynamicPageURL } from '@agility/nextjs/node';
 import { draftMode } from 'next/headers'
 import { NextRequest, NextResponse } from "next/server";
+import { sameOriginPath } from "lib/preview/sameOriginPath";
 
 export async function GET(request: NextRequest, res: NextResponse) {
 
@@ -12,22 +13,19 @@ export async function GET(request: NextRequest, res: NextResponse) {
 	//disable draft/preview mode
 	draftMode().disable()
 
-	let url = `${slug}`
+	let path = slug || "/"
 
 	if (ContentID) {
 		const dynamicPath = await getDynamicPageURL({ contentID: Number(ContentID), preview: false, slug: slug || undefined });
 		if (dynamicPath) {
-			url = dynamicPath;
+			path = dynamicPath;
 		}
 
 	}
 
-	// Redirect to the url
-	if (url.includes("?")) {
-		url = `${url}&preview=0`
-	} else {
-		url = `${url}?preview=0`
-	}
+	// Redirect to the url, always on this site
+	const sitePath = sameOriginPath(path)
+	const url = sitePath + (sitePath.includes("?") ? "&" : "?") + "preview=0"
 
 	return new Response(`Exiting preview mode`, {
 		status: 307,
@@ -36,7 +34,5 @@ export async function GET(request: NextRequest, res: NextResponse) {
 		}
 
 	});
-
-	NextResponse.redirect(url)
 
 }

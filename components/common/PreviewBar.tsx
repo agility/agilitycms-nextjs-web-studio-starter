@@ -2,47 +2,30 @@
 
 import Image from "next/image"
 import React, {useState} from "react"
-import {FaInfoCircle, FaGithub, FaChevronDown, FaChevronUp, FaSpinner, FaSyncAlt} from "react-icons/fa"
+import {FaInfoCircle, FaGithub, FaChevronDown, FaChevronUp} from "react-icons/fa"
 
 interface Props {
 	isPreview: boolean | undefined
 	isDevelopmentMode: boolean | undefined
-	startPreviewMode: (pathname: string) => Promise<void>
 }
 
 /**
  * This is a preview bar that is enabled by default to handle viewing content in preview & live mode, remove this for production use.
  **/
-const PreviewBar = ({isPreview, isDevelopmentMode, startPreviewMode}: Props) => {
+const PreviewBar = ({isPreview, isDevelopmentMode}: Props) => {
 	const [open, setOpen] = useState(false)
-	const [isPreviewRequested, setisPreviewRequested] = useState(false)
 
-	// handle view function to determine preview / live mode
-	const handleView = () => {
+	// Leave preview mode. Preview mode is only entered from Agility CMS, through /api/preview,
+	// which checks the preview key; there is no way to enter it from the site itself.
+	const handleExitPreview = () => {
 		if (isDevelopmentMode) {
 			alert("You are currently in Development Mode, Live Mode is unavailable.")
-		} else {
-			if (!isDevelopmentMode && !isPreview) {
-				setisPreviewRequested(true)
+			return
+		}
 
-				// start preview mode
-				startPreviewMode(window.location.pathname)
-					.then(() => {
-						console.info("Preview Mode Started")
-					})
-					.catch((error) => {
-						console.error("Error generating preview key", error)
-					})
-					.finally(() => {
-						setOpen(false)
-						setisPreviewRequested(false)
-					})
-			} else {
-				const exit = confirm("Would you like to exit Preview Mode?")
-				if (exit === true) {
-					window.location.href = `/api/preview/exit?slug=${encodeURIComponent(window.location.pathname)}`
-				} else return
-			}
+		const exit = confirm("Would you like to exit Preview Mode?")
+		if (exit === true) {
+			window.location.href = `/api/preview/exit?slug=${encodeURIComponent(window.location.pathname)}`
 		}
 	}
 
@@ -118,15 +101,16 @@ const PreviewBar = ({isPreview, isDevelopmentMode, startPreviewMode}: Props) => 
 								Viewing <span className="font-bold">Published</span> Content
 							</p>
 						)}
-						<button
-							className="text-gray-200 bg-agility p-2 w-full rounded-md text-sm disabled:bg-gray-700 flex gap-2 items-center justify-center"
-							onClick={() => handleView()}
-							aria-disabled={isPreviewRequested}
-							disabled={isPreviewRequested}
-						>
-							{isPreviewRequested && <FaSpinner className="animate-spin" />}
-							{`View ${isPreview ? `Live` : `Preview`} Mode`}
-						</button>
+						{isPreview ? (
+							<button
+								className="text-gray-200 bg-agility p-2 w-full rounded-md text-sm disabled:bg-gray-700 flex gap-2 items-center justify-center"
+								onClick={() => handleExitPreview()}
+							>
+								View Live Mode
+							</button>
+						) : (
+							<p className="text-center text-agility">To preview changes, open this page from Agility CMS.</p>
+						)}
 					</div>
 				</div>
 			</div>
